@@ -403,7 +403,8 @@ void arm8_size(file* data, byte* func, s32i size) {
 }
 
 // Linux syscall: number in x8, arguments in x0-x5
-void arm8_trap(file* data, u32i argc) {
+void arm8_trap(file* data, u32i argc, s32i num) {
+  (void)num;
   for(u32i i = argc; --i; ) arm8_put(data, 0xf84107e0 | (i - 1));  // ldr xi, [sp], #16
   arm8_put(data, 0xf84107e0 | r8);                                  // ldr x8, [sp], #16
   arm8_put(data, 0xd4000001);                                       // svc #0

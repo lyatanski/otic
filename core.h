@@ -93,7 +93,7 @@ struct unit {
   struct meta* from; // a source: the library of its last load
 };
 
-typedef enum { cpu_ia64, cpu_arm8 } chip;
+typedef enum { cpu_ia64, cpu_arm8, cpu_ebpf } chip;
 typedef enum { os_linux, os_mac, os_win } osys;
 // a Linux program's C library: its loader, library names and start
 typedef enum { cl_glibc, cl_musl, cl_bionic } clib;
@@ -132,7 +132,9 @@ typedef struct {
   void (*parm)(file*, u32i i, s32i slot);          // slot = argument register i
   void (*args)(file*, u32i i);                     // pop argument register i
   void (*dial)(file*);                             // call, patched by link
-  void (*trap)(file*, u32i argc);                  // pop the arguments and the number, syscall
+  // pop the arguments and the number, syscall; num is the number when it is a
+  // constant, else -1 (ebpf: a helper call, whose number is in the instruction)
+  void (*trap)(file*, u32i argc, s32i num);
   void (*done)(file*);                             // epilogue and return
   void (*bare)(file*);                             // return from a function that has no frame (no open)
   void (*boot)(file*);                             // entry stub: call main
@@ -198,6 +200,8 @@ typedef struct {
   // of sdiv), so a function that calls nothing keeps locals there unsaved.
   // Spare j is argument register sarg + j when j is below sargs
   u32i  spare, fspare, sarg, sargs, sdiv;
+  bool  framed; // every function opens a frame, none is bare: ebpf, whose stack
+                // pointer is a register open sets
 } emit;
 #define FREG 16 // registers of locals from FREG up are those of real locals, r - FREG
 

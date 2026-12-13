@@ -798,7 +798,7 @@ oper  dial(mode* self, item* name) {
   if(argc && (trap || ffi)) emit(self, push); // they pop all of them
   if(trap) {
     if(!argc) flaw(self, "syscall without a number\n");
-    emit(self, trap, argc);
+    emit(self, trap, argc, x[0].kind == vnum && x[0].ival >= 0? (s32i)x[0].ival: -1);
     return acc(tget(self, int));
   }
   if(ffi) return cabi(self, name, func, argc, real);
@@ -2343,7 +2343,7 @@ full:
   bool  all = ok && !lits && !again && !self->regn && !self->fregn;
   for(u32i j = 0; all && j < n; j++) if(mine >> j & 1 && !c[j]->pick) all = 0;
   self->leaf = leaf;
-  self->bare = leaf && all;
+  self->bare = leaf && all && !self->arch.framed;
 }
 
 // bytes saved per real register: Win64 keeps all 16 of xmm8-15, else 8 or none

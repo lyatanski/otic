@@ -23,6 +23,7 @@
 #include "link.c"
 #include "ia64.c"
 #include "arm8.c"
+#include "ebpf.c"
 #include "elfs.c"
 #include "ario.c"
 #include "pe32.c"
@@ -31,6 +32,7 @@
 
 extern const emit ia64;
 extern const emit arm8;
+extern const emit ebpf;
 extern const form elfs;
 extern const form mach;
 extern const form pe32;
@@ -302,6 +304,7 @@ void  save(mode* self) {
     plug(self, slot, 1, 0);
     self->heap(slot, 0);
   }
+  if(self->arch.cpu == cpu_ebpf) fail("cannot write eBPF code yet: no form takes it\n");
   file* out = self->form.pack(self);
   store(self, self->outp, out);
   for(u32i i = 0; i < self->sides; i++) {
@@ -375,6 +378,7 @@ static void arch(mode* self, const opts* opt, const char* para) {
   (void)opt;
   if(is(para, "ia64")) self->arch = ia64;
   else if(is(para, "arm8")) self->arch = arm8;
+  else if(is(para, "ebpf")) self->arch = ebpf;
   else fail("architecture '%s' not supported\n", para);
 }
 
@@ -455,7 +459,7 @@ int   main(int argc, char** argv) {
   nest(&self, (unit){.kind = un_root}); // unit 0, the builtins
 
   opts args[] = {
-    {"-a", "--arch", .args = 1, .desc = "cpu architecture: ia64, arm8", .call = arch},
+    {"-a", "--arch", .args = 1, .desc = "cpu architecture: ia64, arm8, ebpf", .call = arch},
     {"-f", "--form", .args = 1, .desc = "binary format: elfs, mach, pe32", .call = wrap},
     {"-e", "--emit", .args = 1, .desc = "write a file instead of running the code", .call = dest},
     {"-s", "--static", .desc = "without main, write an object instead of a shared library", .call = flat},

@@ -577,7 +577,8 @@ void ia64_size(file* text, byte* func, s32i size) {
 }
 
 // Linux syscall: number in rax, arguments in rdi rsi rdx r10 r8 r9
-void ia64_trap(file* text, u32i argc) {
+void ia64_trap(file* text, u32i argc, s32i num) {
+  (void)num;
   static const byte regs[] = { 7, 6, 2, 10, 8, 9 };
   for(u32i i = argc; --i; ) ia64_drop(text, regs[i - 1]);
   ia64_pop(text, rax);

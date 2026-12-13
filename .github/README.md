@@ -6,7 +6,8 @@ and linker in one binary, with no external dependencies.
 It can run a source file directly (compile & load into memory) or write an
 executable, shared library or object file.
 
-- CPUs: `ia64` (x86-64), `arm8` (AArch64)
+- CPUs: `ia64` (x86-64), `arm8` (AArch64), `ebpf` (eBPF v4: code generation
+  only, no form writes it yet)
 - Binary formats: `elfs` (ELF), `mach` (Mach-O), `pe32` (PE/COFF)
 
 ## Build
@@ -33,7 +34,7 @@ chmod +x hello && ./hello
 
 | option | description |
 | --- | --- |
-| `-a`, `--arch` | cpu architecture: `ia64`, `arm8` |
+| `-a`, `--arch` | cpu architecture: `ia64`, `arm8`, `ebpf` |
 | `-f`, `--form` | binary format: `elfs`, `mach`, `pe32` |
 | `-e`, `--emit` | write a file instead of running the code |
 | `-s`, `--static` | without `main`, write an object instead of a shared library |
@@ -176,7 +177,7 @@ int main() { return get_x() + #sizeof table / 4 + get_y() % 100; }  // 113
 
 | function | gives |
 | --- | --- |
-| `int arch()` | the cpu being compiled for: 0 `ia64`, 1 `arm8` (also in a cross build) |
+| `int arch()` | the cpu being compiled for: 0 `ia64`, 1 `arm8`, 2 `ebpf` (also in a cross build) |
 | `void emit(byte* b, int n)` | places n bytes of machine code where the `#` is, in a function |
 | `long type(char* name)` | a type's handle by its name (a struct, `int`, `code`...), 0 when there is none |
 | `int members(long t)` | the members of struct t, those of a member without a declarator among them; -1 for no struct |

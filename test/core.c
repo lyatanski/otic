@@ -88,7 +88,7 @@ static void mock_size(file* t, byte* func, s32i size) { note(NULL, op_size, " %s
 static void mock_parm(file* t, u32i i, s32i slot)      { note(t, op_parm, " %u %d", i, slot); }
 static void mock_args(file* t, u32i i)                 { note(t, op_args, " %u", i); }
 static void mock_dial(file* t)                         { note(t, op_dial, ""); }
-static void mock_trap(file* t, u32i argc)              { note(t, op_trap, " %u", argc); }
+static void mock_trap(file* t, u32i argc, s32i num)    { note(t, op_trap, " %u %d", argc, num); }
 static void mock_done(file* t)                         { note(t, op_done, ""); }
 static void mock_bare(file* t)                         { note(t, op_bare, ""); }
 static void mock_boot(file* t)                         { note(t, op_boot, ""); }
@@ -168,6 +168,7 @@ static void mock_fpull(file* t)                   { note(t, op_fpull, ""); }
 
 static u32i regs, fregs; // registers for locals and real ones the next make_ has, reset after each
 static u32i spares, sdivs; // its spare registers, each the argument register of its place, and those division takes
+static bool framed; // its functions always open a frame
 
 static const emit mock = {
   mock_move, mock_load, mock_stor, mock_peek, mock_addr, mock_glob, mock_site,
@@ -177,7 +178,7 @@ static const emit mock = {
   mock_crt, mock_flag, mock_cond, mock_keep, mock_lift, mock_tmpk, mock_pass,
   mock_hail, mock_rop, mock_stow, mock_turn, mock_step, mock_fop, mock_fimm,
   mock_fbit, mock_fslot, mock_fstow, mock_fat, mock_fkeep, mock_flift, mock_ftake, mock_fpull,
-  cpu_ia64, 0, 0, 0, 0, 0, 0, 0,
+  cpu_ia64, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 static file* mock_pack(mode* m)          { packs++; (void)m; return NULL; }
@@ -236,10 +237,12 @@ static int  make_(char* src) {
   self.arch.fregs = fregs;
   self.arch.spare = self.arch.sargs = spares;
   self.arch.sdiv = sdivs;
+  self.arch.framed = framed;
   libs = lb_none;
   clibs = cl_glibc;
   oses = os_linux;
   regs = fregs = spares = sdivs = 0;
+  framed = 0;
   source("main.ot", src);
   nest(&self, (unit){.kind = un_root});
   if(setjmp(bail)) { filen = 0; return 0; }
@@ -380,7 +383,7 @@ spec("core") {
     }
     it("sends syscall to the kernel") {
       check(compiles("int main() { syscall(60, 0); }"));
-      check(calls[op_trap] == 1 && calls[op_dial] == 0 && has("trap 2"));
+      check(calls[op_trap] == 1 && calls[op_dial] == 0 && has("trap 2 60"));
     }
   }
 
@@ -681,6 +684,11 @@ spec("core") {
       regs = 2;
       check(compiles("int main() { return 7; }"));
       check(is("boot, move 7, bare, move 0, bare, link boot move"));
+    }
+    it("keeps a frame on a target whose functions always open one") {
+      regs = 2, spares = 3, framed = 1;
+      check(compiles("int f(int a) { return a; } int main() { return 7; }"));
+      check(calls[op_open] == 2 && calls[op_size] == 2 && calls[op_bare] == 0 && calls[op_done] == 4);
     }
     it("keeps a frame on a target without registers for locals") {
       check(compiles("int main() { return 7; }"));
